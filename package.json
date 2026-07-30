@@ -1,0 +1,16 @@
+{
+  "name": "claude-watch",
+  "version": "0.1.0",
+  "description": "A local, terminal-styled dashboard for Claude Code token usage and cost, with reset countdowns.",
+  "type": "module",
+  "bin": {
+    "claude-watch": "./bin/claude-watch.ts"
+  },
+  "scripts": {
+    "start": "node bin/claude-watch.ts"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "license": "MIT"
+}

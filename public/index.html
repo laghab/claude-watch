@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>claude-watch</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="crt">
+    <header class="topbar">
+      <span class="prompt">$</span> claude-watch <span class="cursor">▌</span>
+      <span class="scope-note" id="scope-note"></span>
+      <div class="topbar-controls">
+        <span class="last-updated" id="last-updated" title="last successful refresh">—</span>
+        <button class="icon-btn" id="refresh-btn" title="refresh now (r)">⟳</button>
+        <button class="icon-btn" id="theme-btn" title="cycle theme (t)">◐</button>
+        <button class="icon-btn" id="help-btn" title="keyboard shortcuts (?)">?</button>
+      </div>
+    </header>
+
+    <section class="overview" id="overview">
+      <div class="card" data-key="today" title="click to copy raw numbers">
+        <div class="card-label">TODAY</div>
+        <div class="card-tokens" id="today-tokens">0</div>
+        <div class="card-cost" id="today-cost">$0.00</div>
+        <div class="meter" id="daily-budget-meter" hidden>
+          <div class="meter-label"><span>daily budget <span class="est">est.</span></span><span id="daily-budget-pct">0%</span></div>
+          <div class="meter-track"><div class="meter-fill" id="daily-budget-fill" style="width:0%"></div></div>
+          <div class="meter-hint" id="daily-rate-hint" hidden>rate: <span id="daily-rate"></span> · projected: <span id="daily-projected-pct"></span> today</div>
+        </div>
+      </div>
+      <div class="card" data-key="session" title="click to copy raw numbers">
+        <div class="card-label">SESSION WINDOW <span class="est">est.</span></div>
+        <div class="card-tokens" id="session-tokens">0</div>
+        <div class="card-cost" id="session-cost">$0.00</div>
+        <div class="card-countdown" id="session-countdown">not started</div>
+        <div class="meter" id="session-budget-meter" hidden>
+          <div class="meter-label"><span>budget used</span><span id="session-budget-pct">0%</span></div>
+          <div class="meter-track"><div class="meter-fill" id="session-budget-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="card" data-key="weekly" title="click to copy raw numbers">
+        <div class="card-label">WEEKLY WINDOW <span class="est">est.</span></div>
+        <div class="card-tokens" id="weekly-tokens">0</div>
+        <div class="card-cost" id="weekly-cost">$0.00</div>
+        <div class="card-countdown" id="weekly-countdown">not started</div>
+        <div class="meter" id="weekly-budget-meter" hidden>
+          <div class="meter-label"><span>budget used</span><span id="weekly-budget-pct">0%</span></div>
+          <div class="meter-track"><div class="meter-fill" id="weekly-budget-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="card" data-key="alltime" title="click to copy raw numbers">
+        <div class="card-label">ALL-TIME</div>
+        <div class="card-tokens" id="alltime-tokens">0</div>
+        <div class="card-cost" id="alltime-cost">$0.00</div>
+        <div class="meter">
+          <div class="meter-label"><span>cache efficiency</span><span id="cache-eff-pct">n/a</span></div>
+          <div class="meter-track"><div class="meter-fill" id="cache-eff-fill" style="width:0%"></div></div>
+          <div class="meter-hint">share of cacheable tokens served from cache, not rewritten</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="warning-banner" id="daily-warning" hidden></div>
+
+    <section class="panel" data-panel="chart">
+      <div class="panel-header">
+        <span class="panel-collapse-toggle"><span class="collapse-arrow">▾</span> DAILY USAGE</span>
+        <div class="panel-header-right">
+          <div class="toggle chart-range" id="chart-range">
+            <button data-days="7">7d</button>
+            <button data-days="14">14d</button>
+            <button data-days="30" class="active">30d</button>
+            <button data-days="90">90d</button>
+          </div>
+          <span style="font-size:10px;color:var(--dim);">cost, stacked by model</span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-wrap">
+          <div class="chart-legend" id="chart-legend"></div>
+          <svg class="chart-svg" id="chart-svg" width="100%" height="180" viewBox="0 0 900 180" preserveAspectRatio="none"></svg>
+          <div class="chart-tooltip" id="chart-tooltip"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="breakdown">
+      <div class="panel-header">
+        <span class="panel-collapse-toggle"><span class="collapse-arrow">▾</span> BREAKDOWN</span>
+        <div class="panel-header-right">
+          <div class="toggle">
+            <button id="toggle-model" class="active">by model</button>
+            <button id="toggle-project">by project</button>
+          </div>
+          <button class="icon-btn small" id="breakdown-export" title="export CSV">⭳ csv</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <table class="data-table sortable" id="breakdown-table">
+          <thead><tr><th data-sort="key">key</th><th data-sort="tokens">tokens</th><th data-sort="cost">cost</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="sessions">
+      <div class="panel-header">
+        <span class="panel-collapse-toggle"><span class="collapse-arrow">▾</span> SESSIONS</span>
+        <div class="panel-header-right">
+          <input class="filter-input" id="sessions-filter" placeholder="filter by project or id... (/)" />
+          <button class="icon-btn small" id="sessions-export" title="export CSV">⭳ csv</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="panel-subnote" style="font-size:10px;color:var(--dim);margin-bottom:6px;">click a row to dig into individual messages · click column headers to sort</div>
+        <table class="data-table sortable" id="sessions-table">
+          <thead><tr><th></th><th data-sort="session">session</th><th data-sort="project">project</th><th data-sort="lastSeen">last seen</th><th data-sort="tokens">tokens</th><th data-sort="cost">cost</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="history">
+      <div class="panel-header">
+        <span class="panel-collapse-toggle"><span class="collapse-arrow">▾</span> HISTORY</span>
+        <div class="panel-header-right">
+          <button class="icon-btn small" id="history-export" title="export CSV">⭳ csv</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <table class="data-table" id="history-table">
+          <thead><tr><th>day</th><th>tokens</th><th>cost</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer" id="footer"></footer>
+  </div>
+
+  <div class="modal-overlay" id="help-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <span>KEYBOARD SHORTCUTS</span>
+        <button class="icon-btn small" id="help-close">✕</button>
+      </div>
+      <table class="shortcut-table">
+        <tr><td><kbd>r</kbd></td><td>refresh now</td></tr>
+        <tr><td><kbd>t</kbd></td><td>cycle theme</td></tr>
+        <tr><td><kbd>/</kbd></td><td>focus session filter</td></tr>
+        <tr><td><kbd>m</kbd></td><td>breakdown: by model</td></tr>
+        <tr><td><kbd>p</kbd></td><td>breakdown: by project</td></tr>
+        <tr><td><kbd>1</kbd>-<kbd>4</kbd></td><td>chart range (7/14/30/90d)</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>close this / clear filter</td></tr>
+        <tr><td><kbd>?</kbd></td><td>toggle this help</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
